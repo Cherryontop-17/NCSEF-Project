@@ -1,7 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-paper-50: #fbf8f1;
+  --color-paper-100: #f3eddf;
+  --color-paper-200: #e7dcc3;
+  --color-clay-600: #c2410c;
+  --color-clay-500: #ea580c;
+  --color-clay-100: #ffe8d6;
+  --color-moss-600: #3f6212;
+  --color-moss-100: #ecfccb;
   --color-ink-950: #0f0f1f;
   --color-ink-900: #171733;
   --color-ink-700: #3b3b5c;
@@ -24,18 +34,31 @@
 
 html { scroll-behavior: smooth; }
 body {
-  @apply bg-ink-50 text-ink-900 antialiased;
-  font-feature-settings: "cv11", "ss01";
+  @apply bg-paper-50 text-ink-900 antialiased;
 }
+.display { font-family: var(--font-display); font-variation-settings: "opsz" 144; letter-spacing: -0.02em; }
+.grain::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.rule { @apply border-t-2 border-ink-900; }
+.tile { @apply relative flex flex-col rounded-2xl border-2 border-ink-900 p-6 transition duration-150 hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#0f0f1f] focus-visible:outline-none focus-visible:shadow-[6px_6px_0_0_#4338ca]; }
+.marquee { animation: marquee 40s linear infinite; }
+@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes door-swing { 0%,100% { transform: perspective(600px) rotateY(0) } 50% { transform: perspective(600px) rotateY(-55deg) } }
+.anim-door { animation: door-swing 6s ease-in-out infinite; transform-origin: left center; }
+@keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+.anim-float { animation: float 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .marquee, .anim-door, .anim-float { animation: none; } }
 
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 disabled:cursor-not-allowed disabled:opacity-50; }
-.btn-primary { @apply btn bg-brand-600 text-white shadow-lg shadow-brand-600/25 hover:bg-brand-700 active:translate-y-px; }
-.btn-secondary { @apply btn border border-ink-300 bg-white text-ink-900 hover:border-ink-500 hover:bg-ink-50; }
+.btn-primary { @apply btn border-2 border-ink-900 bg-ink-900 text-white hover:bg-brand-600 hover:border-brand-600 active:translate-y-px; }
+.btn-secondary { @apply btn border-2 border-ink-900 bg-white text-ink-900 hover:bg-paper-100; }
 .btn-ghost { @apply btn text-ink-700 hover:bg-ink-100; }
-.card { @apply rounded-2xl border border-ink-100 bg-white p-6 shadow-sm; }
+.card { @apply rounded-2xl border-2 border-ink-900/10 bg-white p-6; }
 .input { @apply w-full rounded-xl border border-ink-300 bg-white px-4 py-3 text-ink-900 placeholder:text-ink-300 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100; }
 .label { @apply mb-2 block text-sm font-semibold text-ink-700; }
-.eyebrow { @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-600; }
+.eyebrow { @apply font-mono text-xs font-bold uppercase tracking-[0.18em] text-clay-600; }
 
 /* Doorway walk-through animation */
 @keyframes walk-through {

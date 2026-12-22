@@ -1,47 +1,93 @@
 import { Link, useLocation } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSession } from '../lib/SessionContext'
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-      <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-600 text-white shadow-md shadow-brand-600/30">
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-          <rect x="7" y="3" width="10" height="18" rx="1.5" />
-          <circle cx="14" cy="12.5" r="0.9" fill="currentColor" />
+    <Link to="/" className="flex items-center gap-2.5 font-bold tracking-tight">
+      <span className={`grid h-9 w-9 place-items-center rounded-lg border-2 ${light ? 'border-white bg-white text-ink-950' : 'border-ink-900 bg-ink-900 text-white'}`}>
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16" />
+          <path d="M3 21h18" />
+          <path d="M9 21V9h6" />
+          <circle cx="12.5" cy="14" r="0.9" fill="currentColor" />
         </svg>
       </span>
-      <span className={light ? 'text-white' : 'text-ink-900'}>RememberMe</span>
+      <span className={`display text-xl ${light ? 'text-white' : 'text-ink-950'}`}>RememberMe</span>
     </Link>
   )
 }
 
+const LINKS = [
+  { to: '/#launchpad', label: 'Launchpad' },
+  { to: '/#how', label: 'How it works' },
+  { to: '/#science', label: 'The science' },
+  { to: '/dashboard', label: 'Dashboard' },
+]
+
 export function Nav() {
   const { code } = useSession()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
+  const [open, setOpen] = useState(false)
   const inTest = pathname.startsWith('/test')
+  const active = (to: string) => (to.includes('#') ? pathname === '/' && hash === to.slice(1) : pathname === to)
   return (
-    <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/80 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b-2 border-ink-900 bg-paper-50/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Logo />
         {!inTest && (
-          <nav className="flex items-center gap-1 text-sm font-semibold">
-            <Link to="/dashboard" className="btn-ghost px-3 py-2">Dashboard</Link>
-            {code ? (
-              <span className="ml-2 rounded-full bg-brand-50 px-3 py-1.5 font-mono text-xs text-brand-700">{code}</span>
-            ) : (
-              <Link to="/#code" className="btn-primary px-4 py-2 text-sm">Start</Link>
-            )}
-          </nav>
+          <>
+            <nav className="hidden items-center gap-7 text-sm font-semibold text-ink-700 md:flex">
+              {LINKS.map((l) => (
+                <Link
+                  key={l.to}
+                  to={l.to}
+                  className={`border-b-2 pb-0.5 transition hover:border-ink-900 hover:text-ink-950 ${active(l.to) ? 'border-ink-900 text-ink-950' : 'border-transparent'}`}
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="flex items-center gap-2">
+              {code ? (
+                <span className="hidden rounded-full border-2 border-ink-900 px-3 py-1 font-mono text-xs font-bold text-ink-900 sm:inline">{code}</span>
+              ) : null}
+              <Link to={code ? '/consent' : '/#launchpad'} className="btn-primary px-4 py-2 text-sm">
+                {code ? 'New session' : 'Start'}
+              </Link>
+              <button
+                aria-label="Menu"
+                aria-expanded={open}
+                className="grid h-10 w-10 place-items-center rounded-lg border-2 border-ink-900 md:hidden"
+                onClick={() => setOpen((o) => !o)}
+              >
+                <span className="space-y-1.5">
+                  <span className="block h-0.5 w-5 bg-ink-900" />
+                  <span className="block h-0.5 w-5 bg-ink-900" />
+                  <span className="block h-0.5 w-5 bg-ink-900" />
+                </span>
+              </button>
+            </div>
+          </>
         )}
       </div>
+      {open && !inTest && (
+        <nav className="border-t-2 border-ink-900 bg-paper-50 px-5 py-3 md:hidden">
+          {LINKS.map((l) => (
+            <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="block py-2.5 text-base font-semibold text-ink-900">
+              {l.label}
+            </Link>
+          ))}
+          {code && <p className="mt-2 font-mono text-xs text-ink-500">Signed in as {code}</p>}
+        </nav>
+      )}
     </header>
   )
 }
 
 export function Footer() {
   return (
-    <footer className="mt-24 border-t border-ink-100 bg-white">
+    <footer className="mt-24 border-t-2 border-ink-900 bg-paper-100">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 md:grid-cols-3">
         <div>
           <Logo />

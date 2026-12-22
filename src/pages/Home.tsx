@@ -1,15 +1,24 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Footer, Nav } from '../components/Layout'
 import { useSession } from '../lib/SessionContext'
+import { sessionsForCode } from '../lib/storage'
 import { generateParticipantCode, isValidCode, normalizeCode } from '../lib/codes'
 
 const STEPS = [
-  { n: '01', title: 'Get your code', body: 'We give you a random participant code. No name, no email. Write it down to see your results later.' },
-  { n: '02', title: 'Quick check-in', body: 'Four questions about sleep, energy, and whether your phone is nearby. About one minute.' },
-  { n: '03', title: 'Play the memory games', body: 'Remember objects and numbers while walking through virtual rooms. Under 20 minutes, with a visible timer.' },
-  { n: '04', title: 'Read your report', body: 'See how doorways affected your memory, where your focus dipped, and a few personal study tips.' },
+  { n: '01', title: 'Get a code', time: '10 sec', body: 'A random participant code like KQT-4821. No name, no email, no sign-up. Write it down.' },
+  { n: '02', title: 'Quick check-in', time: '1 min', body: 'Four questions about sleep, energy, and whether your phone is within reach.' },
+  { n: '03', title: 'Memory games', time: '15 min', body: 'Carry objects and a 4-digit number through virtual rooms. Some have doorways. Some do not.' },
+  { n: '04', title: 'Your report', time: '2 min', body: 'See exactly where the doorway cost you, and whether a one-second trick got it back.' },
 ]
+
+const CONDITIONS = [
+  { k: 'A', name: 'No doorway', color: 'bg-paper-100', body: 'You stay in one room the whole time. This is the baseline.' },
+  { k: 'B', name: 'Doorway', color: 'bg-clay-100', body: 'You walk through a door into a new room before we ask what you were carrying.' },
+  { k: 'C', name: 'Doorway + rehearsal', color: 'bg-moss-100', body: 'Same door, but you repeat your goal to yourself for one second first.' },
+]
+
+const TICKER = ['Doorway effect', 'Working memory', 'Go / No-Go', 'Digit span', 'Grades 7 to 12', 'Under 20 minutes', 'Fully anonymous', 'NCSEF 2027']
 
 export function Home() {
   const nav = useNavigate()
@@ -17,13 +26,14 @@ export function Home() {
   const [entry, setEntry] = useState('')
   const [err, setErr] = useState('')
   const [fresh, setFresh] = useState<string | null>(null)
+  const sessions = code ? sessionsForCode(code).length : 0
 
   const start = () => {
     if (!code) {
       const c = generateParticipantCode()
       setCode(c)
       setFresh(c)
-      document.getElementById('code')?.scrollIntoView({ behavior: 'smooth' })
+      requestAnimationFrame(() => document.getElementById('code')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
       return
     }
     nav('/consent')
@@ -44,112 +54,274 @@ export function Home() {
     <div className="min-h-screen">
       <Nav />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-ink-950 text-white">
-        <div className="pointer-events-none absolute -left-40 -top-40 h-[32rem] w-[32rem] rounded-full bg-brand-600/40 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 right-0 h-[28rem] w-[28rem] rounded-full bg-accent-500/20 blur-3xl" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:grid-cols-2 md:py-32">
+      {/* ───────────── Hero ───────────── */}
+      <section className="grain relative overflow-hidden border-b-2 border-ink-900 bg-paper-50">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-14 md:grid-cols-[1.1fr_0.9fr] md:pb-24 md:pt-20">
           <div>
-            <p className="eyebrow text-brand-100">NC Science &amp; Engineering Fair · Behavioral Science</p>
-            <h1 className="mt-4 text-5xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">
-              Why do we forget
+            <p className="eyebrow">A student research study · Behavioral &amp; Social Sciences</p>
+            <h1 className="display mt-5 text-[2.9rem] font-black leading-[0.98] text-ink-950 sm:text-6xl md:text-7xl">
+              You walked into the room.
               <br />
-              <span className="bg-gradient-to-r from-brand-100 to-accent-100 bg-clip-text text-transparent">
-                when we walk through a door?
-              </span>
+              <em className="font-medium italic text-clay-600">Now, what were you looking for?</em>
             </h1>
-            <p className="mt-6 max-w-lg text-lg text-ink-300">
-              RememberMe is a 20-minute memory study for students in grades 7 to 12. Carry objects through virtual
-              rooms, then find out whether a doorway, and a one-second trick, change what you remember.
+            <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-700">
+              Scientists call it the <strong className="font-semibold text-ink-950">doorway effect</strong>. RememberMe
+              tests whether it hits students in grades 7 to 12, and whether a one-second habit can cancel it. It takes
+              under twenty minutes, and you get a personal report at the end.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <button className="btn-primary px-7 py-4 text-lg" onClick={start}>
-                Start the study
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <button className="btn-primary px-7 py-4 text-base" onClick={start}>
+                {code ? 'Start a new session' : 'Start the study'}
+                <Arrow />
               </button>
-              <a href="#how" className="btn-ghost text-white hover:bg-white/10">
-                How it works
+              <a href="#launchpad" className="btn-secondary px-6 py-4 text-base">
+                Open the launchpad
               </a>
             </div>
-            <p className="mt-6 text-sm text-ink-300">Anonymous · Voluntary · Stop any time</p>
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs font-bold uppercase tracking-wider text-ink-500">
+              <li>✓ Anonymous</li>
+              <li>✓ Voluntary</li>
+              <li>✓ Stop any time</li>
+              <li>✓ Nothing to install</li>
+            </ul>
           </div>
-          <HeroIllustration />
+          <DoorScene />
+        </div>
+
+        {/* stats strip */}
+        <div className="relative border-t-2 border-ink-900 bg-white">
+          <dl className="mx-auto grid max-w-6xl grid-cols-2 divide-ink-900 px-5 md:grid-cols-4 md:divide-x-2">
+            {[
+              ['3', 'room conditions, counterbalanced'],
+              ['8 s', 'matched retention interval'],
+              ['50 / 50', 'real objects vs. look-alike lures'],
+              ['20', 'minutes at most, with a visible timer'],
+            ].map(([v, l]) => (
+              <div key={l} className="py-6 md:px-6 md:first:pl-0">
+                <dt className="display text-4xl font-bold text-ink-950">{v}</dt>
+                <dd className="mt-1 text-sm text-ink-500">{l}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      {/* How it works */}
-      <section id="how" className="mx-auto max-w-6xl px-5 py-24">
-        <p className="eyebrow">How it works</p>
-        <h2 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Four steps, under twenty minutes</h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-4">
-          {STEPS.map((s) => (
-            <div key={s.n} className="card relative overflow-hidden">
-              <span className="absolute -right-2 -top-4 text-7xl font-black text-ink-100">{s.n}</span>
-              <h3 className="relative mt-6 text-lg font-bold">{s.title}</h3>
-              <p className="relative mt-2 text-sm text-ink-500">{s.body}</p>
-            </div>
+      {/* ───────────── Ticker ───────────── */}
+      <div className="overflow-hidden border-b-2 border-ink-900 bg-ink-950 py-3 text-paper-50" aria-hidden>
+        <div className="marquee flex w-max gap-10 whitespace-nowrap font-mono text-xs font-bold uppercase tracking-[0.2em]">
+          {[...TICKER, ...TICKER].map((t, i) => (
+            <span key={i} className="flex items-center gap-10">
+              {t} <span className="text-clay-500">✦</span>
+            </span>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* Code entry */}
-      <section id="code" className="mx-auto max-w-6xl px-5 pb-8">
-        <div className="grid gap-6 rounded-3xl bg-brand-600 p-8 text-white md:grid-cols-2 md:p-12">
+      {/* ───────────── Launchpad ───────────── */}
+      <section id="launchpad" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow text-brand-100">Participant code</p>
-            {fresh ? (
+            <p className="eyebrow">Launchpad</p>
+            <h2 className="display mt-2 text-4xl font-bold text-ink-950 md:text-5xl">Where do you want to go?</h2>
+          </div>
+          <p className="max-w-sm text-sm text-ink-500">
+            {code ? (
               <>
-                <h2 className="mt-2 text-3xl font-bold">Your code is</h2>
-                <p className="mt-4 inline-block rounded-2xl bg-white px-6 py-4 font-mono text-4xl font-bold tracking-widest text-brand-700">
-                  {fresh}
-                </p>
-                <p className="mt-4 max-w-md text-brand-100">
-                  Write it down or screenshot it. It is the only way to see your results again. We never store anything
-                  that identifies you.
-                </p>
-                <button className="btn mt-6 bg-white text-brand-700 hover:bg-brand-50" onClick={() => nav('/consent')}>
-                  I saved it, continue
-                </button>
+                Signed in as <span className="font-mono font-bold text-ink-900">{code}</span>
+                {sessions > 0 ? ` with ${sessions} completed session${sessions === 1 ? '' : 's'}.` : '. No sessions yet.'}
               </>
             ) : (
-              <>
-                <h2 className="mt-2 text-3xl font-bold">{code ? 'Welcome back' : 'New here?'}</h2>
-                <p className="mt-3 max-w-md text-brand-100">
-                  {code
-                    ? `You are signed in as ${code}. Start a new session or open your dashboard.`
-                    : 'Press Start and we create a random code for you. Nothing to sign up for.'}
-                </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <button className="btn bg-white text-brand-700 hover:bg-brand-50" onClick={start}>
-                    {code ? 'Start a new session' : 'Start'}
-                  </button>
-                  {code && (
-                    <button className="btn border border-white/40 text-white hover:bg-white/10" onClick={() => nav('/dashboard')}>
-                      My dashboard
-                    </button>
-                  )}
-                </div>
-              </>
+              'Everything on this site starts from here. Participants, returning players, and researchers.'
             )}
-          </div>
-          <form onSubmit={submitCode} className="rounded-2xl bg-white/10 p-6 backdrop-blur">
-            <label className="label text-white">Already have a code?</label>
-            <input
-              className="input font-mono text-lg uppercase tracking-widest"
-              placeholder="ABC-1234"
-              value={entry}
-              onChange={(e) => {
-                setEntry(e.target.value)
-                setErr('')
-              }}
-            />
-            {err && <p className="mt-2 text-sm text-accent-100">{err}</p>}
-            <button className="btn mt-4 w-full bg-ink-950 text-white hover:bg-ink-900" type="submit">
-              Open my dashboard
-            </button>
-            <p className="mt-3 text-xs text-brand-100">
-              Results are stored on this device. If you took the study on another device, use that one.
+          </p>
+        </div>
+
+        {fresh && (
+          <div id="code" className="mt-8 grid gap-6 rounded-2xl border-2 border-ink-900 bg-ink-950 p-7 text-paper-50 md:grid-cols-[auto_1fr] md:items-center md:p-9">
+            <p className="display rounded-xl border-2 border-paper-50 bg-paper-50 px-6 py-4 font-mono text-4xl font-bold tracking-[0.2em] text-ink-950 md:text-5xl">
+              {fresh}
             </p>
+            <div>
+              <p className="eyebrow text-clay-500">Your participant code</p>
+              <h3 className="display mt-1 text-2xl font-bold">Write this down before you continue.</h3>
+              <p className="mt-2 max-w-lg text-sm text-ink-300">
+                It is the only way to see your results again, and the only thing we ever store about you.
+              </p>
+              <button className="btn mt-5 border-2 border-paper-50 bg-paper-50 text-ink-950 hover:bg-white" onClick={() => nav('/consent')}>
+                I saved it, continue <Arrow />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Primary tile */}
+          <button onClick={start} className="tile bg-ink-950 text-paper-50 sm:col-span-2 lg:col-span-1 lg:row-span-2">
+            <TileHead n="01" label="Participant" dark />
+            <span className="display mt-10 text-left text-3xl font-bold leading-tight lg:mt-24">
+              {code ? 'Start a new session' : 'Take the study'}
+            </span>
+            <span className="mt-3 text-left text-sm text-ink-300">
+              Consent, a one-minute check-in, then the memory games. A timer is always visible.
+            </span>
+            <span className="mt-6 inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-clay-500">
+              Begin <Arrow />
+            </span>
+            <DoorGlyph className="absolute bottom-5 right-5 h-16 w-16 text-paper-50/20" />
+          </button>
+
+          <Link to="/dashboard" className="tile bg-white">
+            <TileHead n="02" label="Returning" />
+            <span className="display mt-6 text-2xl font-bold">My dashboard</span>
+            <span className="mt-2 text-sm text-ink-500">Past sessions, trends across visits, and the badges you have earned.</span>
+            <Go />
+          </Link>
+
+          <form onSubmit={submitCode} className="tile bg-white">
+            <TileHead n="03" label="Have a code?" />
+            <label htmlFor="code-entry" className="display mt-6 text-2xl font-bold">Enter it here</label>
+            <div className="mt-3 flex gap-2">
+              <input
+                id="code-entry"
+                className="input border-2 border-ink-900 font-mono text-base uppercase tracking-widest"
+                placeholder="ABC-1234"
+                value={entry}
+                onChange={(e) => {
+                  setEntry(e.target.value)
+                  setErr('')
+                }}
+              />
+              <button className="btn-primary shrink-0 px-4" type="submit" aria-label="Open dashboard">
+                <Arrow />
+              </button>
+            </div>
+            <span className="mt-2 text-xs text-ink-500">{err || 'Results live on the device you used.'}</span>
+            {err && <span className="sr-only" role="alert">{err}</span>}
           </form>
+
+          <a href="#how" className="tile bg-white">
+            <TileHead n="04" label="Read first" />
+            <span className="display mt-6 text-2xl font-bold">How it works</span>
+            <span className="mt-2 text-sm text-ink-500">The four steps, how long each takes, and what we ask of you.</span>
+            <Go />
+          </a>
+
+          <a href="#science" className="tile bg-white">
+            <TileHead n="05" label="Background" />
+            <span className="display mt-6 text-2xl font-bold">The science</span>
+            <span className="mt-2 text-sm text-ink-500">Event boundaries, working memory, and the hypothesis we are testing.</span>
+            <Go />
+          </a>
+
+          <Link to="/researcher" className="tile bg-paper-100">
+            <TileHead n="06" label="Staff only" />
+            <span className="display mt-6 text-2xl font-bold">Researcher console</span>
+            <span className="mt-2 text-sm text-ink-500">Password-protected export of anonymized trial data as CSV.</span>
+            <Go />
+          </Link>
+        </div>
+      </section>
+
+      {/* ───────────── How it works ───────────── */}
+      <section id="how" className="scroll-mt-20 border-y-2 border-ink-900 bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-20">
+          <p className="eyebrow">How it works</p>
+          <h2 className="display mt-2 max-w-2xl text-4xl font-bold text-ink-950 md:text-5xl">
+            Four steps. One sitting. Under twenty minutes.
+          </h2>
+          <ol className="mt-12 grid gap-0 md:grid-cols-4">
+            {STEPS.map((s, i) => (
+              <li key={s.n} className={`rule relative pt-6 md:pr-8 ${i > 0 ? 'mt-8 md:mt-0' : ''}`}>
+                <span className="absolute -top-[9px] left-0 h-4 w-4 rounded-full border-2 border-ink-900 bg-clay-500" />
+                <div className="flex items-baseline justify-between">
+                  <span className="font-mono text-sm font-bold text-clay-600">{s.n}</span>
+                  <span className="font-mono text-xs text-ink-500">{s.time}</span>
+                </div>
+                <h3 className="display mt-3 text-2xl font-bold text-ink-950">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-700">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-12 flex flex-wrap items-center gap-4">
+            <button className="btn-primary px-6 py-3.5" onClick={start}>
+              {code ? 'Start a new session' : 'Start the study'} <Arrow />
+            </button>
+            <p className="text-sm text-ink-500">Headphones are not needed. A laptop or desktop works best.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────── The science ───────────── */}
+      <section id="science" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+        <div className="grid gap-12 lg:grid-cols-[1fr_1.1fr]">
+          <div>
+            <p className="eyebrow">The science</p>
+            <h2 className="display mt-2 text-4xl font-bold text-ink-950 md:text-5xl">Doors are event boundaries.</h2>
+            <div className="mt-6 space-y-4 text-base leading-relaxed text-ink-700">
+              <p>
+                In 2011, Gabriel Radvansky and colleagues had people carry objects through virtual rooms. When they crossed
+                a doorway, they got worse at remembering what they were carrying, even though no more time had passed than
+                in the no-doorway trials.
+              </p>
+              <p>
+                The leading explanation is that your brain treats a doorway as the end of one event and the start of
+                another, and quietly files away the old event, including whatever you were holding in working memory.
+              </p>
+              <p>
+                Most of this research used college students. RememberMe asks two questions about younger students:
+              </p>
+            </div>
+            <ol className="mt-5 space-y-3">
+              {[
+                'Does crossing a virtual doorway reduce recall in grades 7 to 12?',
+                'Does one second of goal rehearsal before the doorway reduce that cost?',
+              ].map((q, i) => (
+                <li key={q} className="flex gap-4 rounded-xl border-2 border-ink-900 bg-white p-4">
+                  <span className="display text-2xl font-bold text-clay-600">H{i + 1}</span>
+                  <span className="pt-1 text-sm font-semibold text-ink-900">{q}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div>
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-ink-500">Three conditions, shuffled in blocks of three</p>
+            <div className="mt-4 space-y-4">
+              {CONDITIONS.map((c) => (
+                <div key={c.k} className={`flex gap-5 rounded-2xl border-2 border-ink-900 p-6 ${c.color}`}>
+                  <span className="display grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-ink-900 bg-white text-xl font-bold">
+                    {c.k}
+                  </span>
+                  <div>
+                    <h3 className="display text-xl font-bold text-ink-950">{c.name}</h3>
+                    <p className="mt-1 text-sm text-ink-700">{c.body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-5 text-sm text-ink-500">
+              Every trial also loads a 4-digit number into memory and mixes real objects with look-alike lures, so a
+              guess cannot pass as a memory. Two short Go/No-Go rounds and a digit span bracket the main task so we can
+              separate attention and capacity from the doorway itself.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────── Final CTA ───────────── */}
+      <section className="mx-auto max-w-6xl px-5 pb-4">
+        <div className="grain relative overflow-hidden rounded-3xl border-2 border-ink-900 bg-clay-500 px-8 py-14 text-center text-ink-950 md:py-20">
+          <h2 className="display relative mx-auto max-w-3xl text-4xl font-black leading-tight md:text-6xl">
+            Twenty minutes. One door. Find out what you forget.
+          </h2>
+          <div className="relative mt-8 flex flex-wrap justify-center gap-3">
+            <button className="btn-primary px-7 py-4 text-base" onClick={start}>
+              {code ? 'Start a new session' : 'Start the study'} <Arrow />
+            </button>
+            <a href="#launchpad" className="btn border-2 border-ink-900 bg-transparent px-6 py-4 text-base text-ink-950 hover:bg-ink-950 hover:text-paper-50">
+              Back to launchpad
+            </a>
+          </div>
         </div>
       </section>
 
@@ -158,26 +330,86 @@ export function Home() {
   )
 }
 
-function HeroIllustration() {
+/* ───────────── bits ───────────── */
+
+function Arrow() {
   return (
-    <div className="relative mx-auto aspect-[4/3] w-full max-w-md">
-      <div className="absolute inset-0 rounded-3xl border border-white/10 bg-gradient-to-b from-indigo-300/90 to-indigo-400/90 shadow-2xl" />
-      <div className="absolute inset-x-0 bottom-0 h-[30%] rounded-b-3xl bg-indigo-900/80" />
-      <div className="absolute left-[60%] top-[18%] h-[52%] w-[26%] rounded-t-xl border-4 border-indigo-950/40 bg-ink-950 shadow-xl">
-        <div className="absolute inset-1 rounded-t-lg bg-gradient-to-b from-amber-200/30 to-transparent" />
-        <div className="absolute right-[12%] top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-amber-300" />
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  )
+}
+
+function Go() {
+  return (
+    <span className="mt-auto inline-flex items-center gap-2 pt-6 font-mono text-xs font-bold uppercase tracking-wider text-ink-900">
+      Open <Arrow />
+    </span>
+  )
+}
+
+function TileHead({ n, label, dark = false }: { n: string; label: string; dark?: boolean }) {
+  return (
+    <span className={`flex items-center justify-between font-mono text-xs font-bold uppercase tracking-wider ${dark ? 'text-ink-300' : 'text-ink-500'}`}>
+      <span>{n}</span>
+      <span className={`rounded-full border px-2 py-0.5 ${dark ? 'border-paper-50/30' : 'border-ink-900/30'}`}>{label}</span>
+    </span>
+  )
+}
+
+function DoorGlyph({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16" />
+      <path d="M3 21h18" />
+      <path d="M9 21V9h6" />
+      <circle cx="12.5" cy="14" r="0.9" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Hand-built doorway scene: two rooms, a swinging door, the things you were carrying. */
+function DoorScene() {
+  return (
+    <div className="relative mx-auto w-full max-w-md select-none" aria-hidden>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border-2 border-ink-900 bg-paper-100">
+        {/* back wall + floor */}
+        <div className="absolute inset-x-0 top-0 h-[62%] bg-[repeating-linear-gradient(90deg,transparent_0_38px,rgba(15,15,31,.06)_38px_40px)]" />
+        <div className="absolute inset-x-0 bottom-0 h-[38%] border-t-2 border-ink-900 bg-[repeating-linear-gradient(0deg,#e7dcc3_0_14px,#dccfb0_14px_16px)]" />
+        {/* next room (through the door) */}
+        <div className="absolute left-[54%] top-[14%] h-[48%] w-[30%] rounded-t-[40%] border-2 border-ink-900 bg-ink-950">
+          <div className="absolute inset-x-[22%] bottom-0 h-[40%] rounded-t-md bg-clay-500/80" />
+          <div className="absolute left-[30%] top-[22%] h-2 w-2 rounded-full bg-paper-50" />
+          <div className="absolute right-[26%] top-[34%] h-1.5 w-1.5 rounded-full bg-paper-50/70" />
+        </div>
+        {/* the door itself */}
+        <div className="anim-door absolute left-[54%] top-[14%] h-[48%] w-[30%] rounded-t-[40%] border-2 border-ink-900 bg-clay-500">
+          <div className="absolute inset-[10%] rounded-t-[40%] border-2 border-ink-900/30" />
+          <div className="absolute right-[14%] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-ink-900 bg-paper-50" />
+        </div>
+        {/* the things you are carrying */}
+        <div className="anim-float absolute left-[8%] top-[22%] flex gap-3 text-5xl drop-shadow-[2px_3px_0_rgba(15,15,31,.25)]">
+          <span>🔑</span>
+          <span>📕</span>
+          <span>☂️</span>
+        </div>
+        {/* number load */}
+        <div className="absolute left-[8%] top-[46%] rounded-lg border-2 border-ink-900 bg-white px-3 py-1.5 font-mono text-2xl font-bold tracking-[0.25em] text-ink-950 shadow-[4px_4px_0_0_#0f0f1f]">
+          4829
+        </div>
+        {/* the question */}
+        <div className="absolute bottom-5 left-5 right-5 rounded-xl border-2 border-ink-900 bg-white p-4 shadow-[4px_4px_0_0_#0f0f1f]">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-clay-600">Trial 7 · Doorway</p>
+          <p className="display mt-1 text-lg font-bold text-ink-950">Was the umbrella in the room?</p>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold">
+            <span className="rounded-lg border-2 border-ink-900 bg-ink-950 py-1.5 text-center text-paper-50">Yes</span>
+            <span className="rounded-lg border-2 border-ink-900 py-1.5 text-center">No</span>
+          </div>
+        </div>
       </div>
-      <div className="absolute left-[10%] top-[48%] h-2 w-[40%] rounded bg-indigo-950/40" />
-      <div className="absolute left-[10%] top-[30%] flex w-[40%] justify-around text-5xl drop-shadow-lg">
-        <span>🔑</span>
-        <span>📕</span>
-        <span>☂️</span>
-      </div>
-      <div className="absolute left-[8%] top-[8%] rounded-xl bg-white/90 px-4 py-2 font-mono text-2xl font-bold tracking-widest text-indigo-900 shadow-lg">
-        4 8 2 9
-      </div>
-      <div className="absolute -bottom-5 right-6 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-ink-900 shadow-xl">
-        Was the <span className="text-brand-600">umbrella</span> in the room?
+      {/* caption tag */}
+      <div className="absolute -right-3 -top-4 rotate-6 rounded-md border-2 border-ink-900 bg-moss-100 px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider text-moss-600 shadow-[3px_3px_0_0_#0f0f1f]">
+        8 s retention
       </div>
     </div>
   )
