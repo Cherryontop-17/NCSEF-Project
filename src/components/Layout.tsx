@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { getTheme, resolveTheme, setTheme, watchSystemTheme, type Theme } from '../lib/theme'
 import { useSession } from '../lib/SessionContext'
 
 export function Logo({ light = false }: { light?: boolean }) {
@@ -18,8 +19,43 @@ export function Logo({ light = false }: { light?: boolean }) {
   )
 }
 
+export function ThemeToggle({ className = '' }: { className?: string }) {
+  const [theme, setThemeState] = useState<Theme>(() => getTheme())
+  const [resolved, setResolved] = useState<'light' | 'dark'>(() => resolveTheme(getTheme()))
+  useEffect(() => watchSystemTheme(), [])
+  useEffect(() => {
+    const obs = new MutationObserver(() => setResolved(document.documentElement.classList.contains('dark') ? 'dark' : 'light'))
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => obs.disconnect()
+  }, [])
+  const next: Theme = resolved === 'dark' ? 'light' : 'dark'
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setTheme(next)
+        setThemeState(next)
+      }}
+      aria-label={`Switch to ${next} mode`}
+      title={`${resolved === 'dark' ? 'Dark' : 'Light'} mode${theme === 'system' ? ' (system)' : ''}. Click for ${next}.`}
+      className={`grid h-10 w-10 place-items-center rounded-lg border-2 border-ink-900 text-ink-900 transition hover:bg-ink-900 hover:text-white ${className}`}
+    >
+      {resolved === 'dark' ? (
+        <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+        </svg>
+      )}
+    </button>
+  )
+}
+
 const LINKS = [
-  { to: '/#launchpad', label: 'Launchpad' },
+  { to: '/#start', label: 'Start here' },
   { to: '/#how', label: 'How it works' },
   { to: '/#science', label: 'The science' },
   { to: '/dashboard', label: 'Dashboard' },
@@ -52,7 +88,8 @@ export function Nav() {
               {code ? (
                 <span className="hidden rounded-full border-2 border-ink-900 px-3 py-1 font-mono text-xs font-bold text-ink-900 sm:inline">{code}</span>
               ) : null}
-              <Link to={code ? '/consent' : '/#launchpad'} className="btn-primary px-4 py-2 text-sm">
+              <ThemeToggle />
+              <Link to={code ? '/consent' : '/#start'} className="btn-primary px-4 py-2 text-sm">
                 {code ? 'New session' : 'Start'}
               </Link>
               <button

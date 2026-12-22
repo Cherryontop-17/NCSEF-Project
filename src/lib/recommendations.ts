@@ -31,6 +31,13 @@ export function buildRecommendations(session: Session, report: Report): Recommen
       basis: 'Doorway + rehearsal accuracy beat plain doorway accuracy.',
     })
   }
+  if (report.focusLosses >= 2 || report.awayMs >= 20000) {
+    recs.push({
+      title: 'Every tab switch is a doorway',
+      body: `You left this page ${report.focusLosses} time${report.focusLosses === 1 ? '' : 's'} during the test. Switching tabs or apps is an event boundary too, so each one can flush what you were holding in mind. When studying, keep one window open and park other tabs until a break.`,
+      basis: 'Page-visibility log during the test.',
+    })
+  }
   const fa = report.conditions.map((c) => c.falseAlarmRate ?? 0)
   if (Math.max(...fa) >= 0.5) {
     recs.push({

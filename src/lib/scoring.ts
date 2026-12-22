@@ -46,6 +46,10 @@ export interface Report {
   rehearsalBenefit: number | null
   totalTrials: number
   durationMin: number | null
+  /** Times the participant left the page (tab switch, app switch, window blur) during the test. */
+  focusLosses: number
+  /** Total time away from the page during the test, in ms. */
+  awayMs: number
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
@@ -102,14 +106,17 @@ export function buildReport(session: Session): Report {
     session.completedAt && session.startedAt
       ? (new Date(session.completedAt).getTime() - new Date(session.startedAt).getTime()) / 60000
       : null
+  const focus = trials.filter((t) => t.itemType === 'focus_loss')
   return {
+    focusLosses: focus.length,
+    awayMs: focus.reduce((a, t) => a + (t.rtMs ?? 0), 0),
     digitSpanMax: spans.length ? Math.max(...spans) : null,
     conditions,
     attentionStart: attentionStats(trials, 'attention_start'),
     attentionEnd: attentionStats(trials, 'attention_end'),
     doorwayCost: same !== null && door !== null ? same - door : null,
     rehearsalBenefit: reh !== null && door !== null ? reh - door : null,
-    totalTrials: trials.length,
+    totalTrials: trials.length - focus.length,
     durationMin,
   }
 }

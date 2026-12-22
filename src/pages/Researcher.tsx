@@ -155,6 +155,7 @@ export function Researcher() {
               <th className="pb-2 pr-4">Door</th>
               <th className="pb-2 pr-4">Door+R</th>
               <th className="pb-2 pr-4">Timed out</th>
+              <th className="pb-2 pr-4" title="Times the participant left the page / seconds away">Away</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-ink-100 font-mono text-xs">
@@ -171,6 +172,7 @@ export function Researcher() {
                   <td className="py-2 pr-4">{acc('doorway')}</td>
                   <td className="py-2 pr-4">{acc('doorway_rehearsal')}</td>
                   <td className="py-2 pr-4">{s.timedOut ? 'yes' : 'no'}</td>
+                  <td className="py-2 pr-4">{r.focusLosses ? `${r.focusLosses}× / ${Math.round(r.awayMs / 1000)}s` : '—'}</td>
                 </tr>
               )
             })}

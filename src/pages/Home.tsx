@@ -55,17 +55,22 @@ export function Home() {
       <Nav />
 
       {/* ───────────── Hero ───────────── */}
-      <section className="grain relative overflow-hidden border-b-2 border-ink-900 bg-paper-50">
+      <section className="grain dots relative overflow-hidden border-b-2 border-ink-900 bg-paper-50">
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-14 md:grid-cols-[1.1fr_0.9fr] md:pb-24 md:pt-20">
-          <div>
+          <div className="relative">
             <p className="eyebrow">A student research study · Behavioral &amp; Social Sciences</p>
             <h1 className="display mt-5 text-[2.9rem] font-black leading-[0.98] text-ink-950 sm:text-6xl md:text-7xl">
               You walked into the room.
               <br />
-              <em className="font-medium italic text-clay-600">Now, what were you looking for?</em>
+              <em className="relative inline-block font-medium italic text-clay-600">
+                Now, what were you looking for?
+                <svg viewBox="0 0 300 14" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full text-clay-500" aria-hidden>
+                  <path d="M2 9 C 60 2, 120 12, 180 6 S 260 4, 298 8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                </svg>
+              </em>
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-700">
-              Scientists call it the <strong className="font-semibold text-ink-950">doorway effect</strong>. RememberMe
+              Scientists call it the <strong className="hl font-semibold text-ink-950">doorway effect</strong>. RememberMe
               tests whether it hits students in grades 7 to 12, and whether a one-second habit can cancel it. It takes
               under twenty minutes, and you get a personal report at the end.
             </p>
@@ -74,8 +79,8 @@ export function Home() {
                 {code ? 'Start a new session' : 'Start the study'}
                 <Arrow />
               </button>
-              <a href="#launchpad" className="btn-secondary px-6 py-4 text-base">
-                Open the launchpad
+              <a href="#start" className="btn-secondary px-6 py-4 text-base">
+                See all options
               </a>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs font-bold uppercase tracking-wider text-ink-500">
@@ -118,10 +123,10 @@ export function Home() {
       </div>
 
       {/* ───────────── Launchpad ───────────── */}
-      <section id="launchpad" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+      <section id="start" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow">Launchpad</p>
+            <p className="eyebrow">Start here</p>
             <h2 className="display mt-2 text-4xl font-bold text-ink-950 md:text-5xl">Where do you want to go?</h2>
           </div>
           <p className="max-w-sm text-sm text-ink-500">
@@ -131,7 +136,7 @@ export function Home() {
                 {sessions > 0 ? ` with ${sessions} completed session${sessions === 1 ? '' : 's'}.` : '. No sessions yet.'}
               </>
             ) : (
-              'Everything on this site starts from here. Participants, returning players, and researchers.'
+              'Pick a door. Participants, returning players, and researchers all start from here.'
             )}
           </p>
         </div>
@@ -318,8 +323,8 @@ export function Home() {
             <button className="btn-primary px-7 py-4 text-base" onClick={start}>
               {code ? 'Start a new session' : 'Start the study'} <Arrow />
             </button>
-            <a href="#launchpad" className="btn border-2 border-ink-900 bg-transparent px-6 py-4 text-base text-ink-950 hover:bg-ink-950 hover:text-paper-50">
-              Back to launchpad
+            <a href="#start" className="btn border-2 border-ink-900 bg-transparent px-6 py-4 text-base text-ink-950 hover:bg-ink-950 hover:text-paper-50">
+              Back to the top
             </a>
           </div>
         </div>
@@ -368,14 +373,41 @@ function DoorGlyph({ className = '' }: { className?: string }) {
   )
 }
 
+/** Spinning circular badge. */
+function Stamp({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 100" className={`anim-spin-slow ${className}`} aria-hidden>
+      <defs>
+        <path id="stamp-circle" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" />
+      </defs>
+      <circle cx="50" cy="50" r="48" className="fill-paper-50 stroke-ink-900" strokeWidth="2" />
+      <circle cx="50" cy="50" r="27" className="fill-none stroke-ink-900" strokeWidth="2" />
+      <text className="fill-ink-900 font-mono text-[9.2px] font-bold uppercase" style={{ letterSpacing: '0.18em' }}>
+        <textPath href="#stamp-circle">NC Science &amp; Engineering Fair · 2027 · Behavioral ·</textPath>
+      </text>
+      <text x="50" y="55" textAnchor="middle" className="display fill-clay-600 text-[15px] font-black">
+        RM
+      </text>
+    </svg>
+  )
+}
+
 /** Hand-built doorway scene: two rooms, a swinging door, the things you were carrying. */
 function DoorScene() {
   return (
-    <div className="relative mx-auto w-full max-w-md select-none" aria-hidden>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border-2 border-ink-900 bg-paper-100">
+    <div className="door-hover relative mx-auto w-full max-w-md select-none" aria-hidden>
+      <Stamp className="absolute -left-14 -top-16 z-10 hidden h-28 w-28 md:block" />
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border-2 border-ink-900 bg-paper-100 shadow-[10px_10px_0_0_var(--color-ink-950)]">
+        {/* room sign */}
+        <div className="absolute left-[8%] top-[11%] rounded border-2 border-ink-900 bg-white px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-900">
+          Room 01
+        </div>
+        <div className="absolute right-[6%] top-[7%] font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-500">
+          Room 02 →
+        </div>
         {/* back wall + floor */}
         <div className="absolute inset-x-0 top-0 h-[62%] bg-[repeating-linear-gradient(90deg,transparent_0_38px,rgba(15,15,31,.06)_38px_40px)]" />
-        <div className="absolute inset-x-0 bottom-0 h-[38%] border-t-2 border-ink-900 bg-[repeating-linear-gradient(0deg,#e7dcc3_0_14px,#dccfb0_14px_16px)]" />
+        <div className="absolute inset-x-0 bottom-0 h-[38%] border-t-2 border-ink-900 bg-[repeating-linear-gradient(0deg,var(--color-paper-200)_0_14px,var(--color-paper-100)_14px_16px)]" />
         {/* next room (through the door) */}
         <div className="absolute left-[54%] top-[14%] h-[48%] w-[30%] rounded-t-[40%] border-2 border-ink-900 bg-ink-950">
           <div className="absolute inset-x-[22%] bottom-0 h-[40%] rounded-t-md bg-clay-500/80" />
@@ -393,12 +425,8 @@ function DoorScene() {
           <span>📕</span>
           <span>☂️</span>
         </div>
-        {/* number load */}
-        <div className="absolute left-[8%] top-[46%] rounded-lg border-2 border-ink-900 bg-white px-3 py-1.5 font-mono text-2xl font-bold tracking-[0.25em] text-ink-950 shadow-[4px_4px_0_0_#0f0f1f]">
-          4829
-        </div>
         {/* the question */}
-        <div className="absolute bottom-5 left-5 right-5 rounded-xl border-2 border-ink-900 bg-white p-4 shadow-[4px_4px_0_0_#0f0f1f]">
+        <div className="absolute bottom-5 left-5 right-5 rounded-xl border-2 border-ink-900 bg-white p-4 shadow-[4px_4px_0_0_var(--color-ink-950)]">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-clay-600">Trial 7 · Doorway</p>
           <p className="display mt-1 text-lg font-bold text-ink-950">Was the umbrella in the room?</p>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold">
@@ -407,10 +435,19 @@ function DoorScene() {
           </div>
         </div>
       </div>
-      {/* caption tag */}
-      <div className="absolute -right-3 -top-4 rotate-6 rounded-md border-2 border-ink-900 bg-moss-100 px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider text-moss-600 shadow-[3px_3px_0_0_#0f0f1f]">
+      {/* stickers */}
+      <div className="anim-wiggle absolute -right-3 -top-4 rounded-md border-2 border-ink-900 bg-moss-100 px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider text-moss-600 shadow-[3px_3px_0_0_var(--color-ink-950)]">
         8 s retention
       </div>
+      <div className="absolute -left-5 top-[42%] -rotate-6 rounded-sm border-2 border-ink-900 bg-accent-100 px-3 py-2 font-mono text-[11px] font-bold leading-tight text-ink-900 shadow-[3px_3px_0_0_var(--color-ink-950)]">
+        don't forget
+        <br />
+        <span className="text-base tracking-[0.2em]">4829</span>
+      </div>
+      <div className="absolute -bottom-4 -left-3 rotate-3 rounded-full border-2 border-ink-900 bg-clay-500 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-[3px_3px_0_0_var(--color-ink-950)]">
+        🔦 lure, never shown
+      </div>
+      <p className="mt-6 text-center font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-ink-500">Hover the door ↑</p>
     </div>
   )
 }

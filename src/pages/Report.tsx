@@ -58,7 +58,7 @@ export function Report() {
       </div>
 
       {/* Headline stats */}
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Stat
           label="Doorway cost"
           value={r.doorwayCost === null ? '—' : signedPts(-r.doorwayCost)}
@@ -76,6 +76,11 @@ export function Report() {
             a0?.rtSdMs != null && a1?.rtSdMs != null ? `${a1.rtSdMs > a0.rtSdMs ? '+' : '−'}${Math.abs(((a1.rtSdMs - a0.rtSdMs) / a0.rtSdMs) * 100).toFixed(0)}%` : '—'
           }
           sub="Change in reaction-time consistency, start → end"
+        />
+        <Stat
+          label="Left the page"
+          value={r.focusLosses === 0 ? 'Never' : `${r.focusLosses}×`}
+          sub={r.focusLosses === 0 ? 'You stayed on the tab the whole time' : `About ${Math.max(1, Math.round(r.awayMs / 1000))} s away in total`}
         />
       </div>
 

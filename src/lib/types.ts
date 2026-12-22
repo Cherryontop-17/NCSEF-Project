@@ -12,8 +12,8 @@ export interface TrialRecord {
   condition: DoorwayCondition | null
   /** What was shown: digits, object name, go/no-go symbol, etc. */
   stimulus: string
-  /** target | lure | go | nogo | digits | number */
-  itemType: 'target' | 'lure' | 'go' | 'nogo' | 'digits' | 'number' | 'rehearsal'
+  /** target | lure | go | nogo | digits | number | rehearsal | focus_loss (participant left the page) */
+  itemType: 'target' | 'lure' | 'go' | 'nogo' | 'digits' | 'number' | 'rehearsal' | 'focus_loss'
   response: string
   correct: boolean | null
   rtMs: number | null

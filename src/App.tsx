@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Splash } from './components/Splash'
 import { SessionProvider } from './lib/SessionContext'
 import { Home } from './pages/Home'
 import { Consent } from './pages/Consent'
@@ -21,9 +22,13 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  // Opening screen on every fresh page load, except when reloading in the middle of a test.
+  const [splash, setSplash] = useState(() => !window.location.pathname.startsWith('/test'))
+  const endSplash = useCallback(() => setSplash(false), [])
   return (
     <BrowserRouter>
       <SessionProvider>
+        {splash && <Splash onDone={endSplash} />}
         <ScrollToTop />
         <Routes>
           <Route path="/" element={<Home />} />
